@@ -1,0 +1,479 @@
+
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Metápolis - Simulador Metabólico</title>
+    <style>
+        :root {
+            --bg-color: #0c4274;
+            --panel-bg: #161824;
+            --neon-cyan: #00f0ff;
+            --neon-magenta: #ff0055;
+            --neon-green: #39ff14;
+            --neon-yellow: #ffe600;
+            --text-color: #ffffff;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 25px;
+            border-bottom: 2px solid var(--neon-cyan);
+            padding-bottom: 15px;
+            width: 100%;
+            max-width: 1000px;
+            box-shadow: 0 4px 20px rgba(222, 100, 29, 0.1);
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            color: var(--neon-cyan);
+            text-shadow: 0 0 10px var(--neon-cyan);
+            letter-spacing: 2px;
+        }
+
+        header p {
+            font-size: 1rem;
+            color: #0e0e0e;
+            margin-top: 5px;
+        }
+
+        /* Dashboard Principal */
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            width: 100%;
+            max-width: 1000px;
+        }
+
+        .card {
+            background-color: var(--panel-bg);
+            border: 1px solid #2a2e45;
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card:hover {
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .card-title {
+            font-size: 1.2rem;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        /* Indicador de Estado Visual */
+        .status-light {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background-color: var(--neon-green);
+            box-shadow: 0 0 10px var(--neon-green);
+            transition: all 0.5s ease;
+        }
+
+        .display-screen {
+            background-color: #090a0f;
+            border: 1px solid #1f2233;
+            border-radius: 8px;
+            padding: 15px;
+            height: 120px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .status-text {
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+            transition: color 0.3s;
+        }
+
+        .sub-text {
+            font-size: 0.85rem;
+            color: #6c7293;
+        }
+
+        /* Botones de Interacción */
+        .btn-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        button {
+            background-color: #1a1d2e;
+            color: #fff;
+            border: 1px solid #3d4363;
+            padding: 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.85rem;
+            transition: all 0.2s ease;
+        }
+
+        button:hover {
+            background-color: var(--neon-cyan);
+            color: #44df25;
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 10px rgba(16, 217, 66, 0.4);
+        }
+
+        button.danger:hover {
+            background-color: var(--neon-magenta);
+            color: #fff;
+            border-color: var(--neon-magenta);
+            box-shadow: 0 0 10px rgba(255, 0, 85, 0.4);
+        }
+
+        /* Alerta de Colapso General */
+        .global-warning {
+            grid-column: 1 / -1;
+            background-color: #39ff14;
+            border: 1px dashed var(--neon-magenta);
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            font-weight: bold;
+            color: var(--neon-magenta);
+            display: none;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.6; }
+            50% { opacity: 1; }
+            100% { opacity: 0.6; }
+        }
+
+        @media (max-width: 600px) {
+            header h1 { font-size: 1.8rem; }
+            .dashboard { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>METÁPOLIS</h1>
+        <p>Plataforma de Simulación y Control de Daños Metabólicos v1.0</p>
+    </header>
+
+    <div class="dashboard">
+
+        <!-- ALERTA GLOBAL (Invisible al inicio) -->
+        <div id="global-alert" class="global-warning">
+            ⚠️ ¡ALERTA CRÍTICA: COLAPSO METABÓLICO DETECTADO EN LA CIUDAD! ⚠️
+        </div>
+
+        <!-- MÓDULO 1: ESTACIÓN ELÉCTRICA -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">⚡ CENTRAL ELÉCTRICA</span>
+                <div id="pancreas-light" class="status-light"></div>
+            </div>
+            <p style="font-size: 0.85rem; color: #a0aec0; margin-bottom: 12px;">Simulador de Páncreas / Insulina</p>
+            <div class="display-screen">
+                <div id="pancreas-status" class="status-text" style="color: var(--neon-green);">ESTABLE (100%)</div>
+                <div id="pancreas-sub" class="sub-text">Producción normal de insulina</div>
+            </div>
+            <div class="btn-group">
+                <button onclick="updateModule('pancreas', 'healthy')">🥗 Ensalada</button>
+                <button class="danger" onclick="updateModule('pancreas', 'unhealthy')">🥤 Gaseosa</button>
+            </div>
+        </div>
+
+        <!-- MÓDULO 2: LAS AUTOPISTAS -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">🛣️ LAS AUTOPISTAS</span>
+                <div id="arteries-light" class="status-light"></div>
+            </div>
+            <p style="font-size: 0.85rem; color: #a0aec0; margin-bottom: 12px;">Simulador de Arterias / Colesterol</p>
+            <div class="display-screen">
+                <div id="arteries-status" class="status-text" style="color: var(--neon-green);">VÍAS LIMPIAS</div>
+                <div id="arteries-sub" class="sub-text">Flujo sanguíneo óptimo</div>
+            </div>
+            <div class="btn-group">
+                <button onclick="updateModule('arteries', 'healthy')">🥑 Palta</button>
+                <button class="danger" onclick="updateModule('arteries', 'unhealthy')">🍟 Papas Fritas</button>
+            </div>
+        </div>
+
+        <!-- MÓDULO 3: CENTRO DE RECICLAJE -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">♻️ RECICLAJE</span>
+                <div id="liver-light" class="status-light"></div>
+            </div>
+            <p style="font-size: 0.85rem; color: #a0aec0; margin-bottom: 12px;">Simulador de Hígado / Grasas</p>
+            <div class="display-screen">
+                <div id="liver-status" class="status-text" style="color: var(--neon-green);">PROCESANDO</div>
+                <div id="liver-sub" class="sub-text">Hígado libre de toxinas</div>
+            </div>
+            <div class="btn-group">
+                <button onclick="updateModule('liver', 'healthy')">💧 Agua Pura</button>
+                <button class="danger" onclick="updateModule('liver', 'unhealthy')">🍩 Donas</button>
+                
+            </div>
+        </div>
+
+    </div>
+<!-- ========================================== -->
+    <!-- NUEVA SECCIÓN: HIDRATACIÓN INTELIGENTE -->
+    <!-- ========================================== -->
+    <h2 class="section-title">💧 REGULADOR DE HIDRATACIÓN DIARIA</h2>
+    <div class="water-calculator">
+        <p style="font-size: 1.1rem; color: #8b92b6; margin-bottom: 15px; text-align: center;">
+            Selecciona tu grupo de edad para calibrar la cantidad de agua recomendada:
+        </p>
+        <select id="age-selector" class="select-style" onchange="calculateWater()">
+            <option value="infantil">Niños (4 a 8 años)</option>
+            <option value="escolar">Niños/Adolescentes (9 a 13 años)</option>
+            <option value="adolescente" selected>Jóvenes (14 a 18 años)</option>
+            <option value="adulto">Adultos (19 años a más)</option>
+        </select>
+        <div class="water-result">
+            <div id="water-liters" class="water-value">Requerimiento: 2.3 Litros al día</div>
+            <div id="water-glasses-text" style="font-weight: bold; color: #8b92b6;">Equivalente a: 9 vasos de agua</div>
+            <div id="glasses-box" class="glasses-container">
+                <!-- Se genera interactivamente con el JavaScript de abajo -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- NUEVA SECCIÓN: CLASIFICADOR DE NUTRIENTES -->
+    <!-- ========================================== -->
+    <h2 class="section-title">🧬 CLASIFICADOR DE MACRONUTRIENTES</h2>
+    <div class="nutrients-grid">
+
+        <!-- CARBOHIDRATOS -->
+        <div class="nutrient-card carb-card">
+            <div class="nutrient-header" style="color: var(--neon-yellow); text-shadow: 0 0 10px rgba(255, 230, 0, 0.3);">
+                🍞 CARBOHIDRATOS (Energía)
+            </div>
+            <p style="font-size: 0.9rem; color: #8b92b6; margin-bottom: 15px; text-align: center;">
+                Combustible de la ciudad. Preferir los complejos frente a los simples.
+            </p>
+            <ul class="nutrient-list">
+                <li class="nutrient-item carb-item">
+                    <span>🍠 Camote / Yuca (Complejos)</span>
+                    <span class="badge badge-carb">Excelente</span>
+                </li>
+                <li class="nutrient-item carb-item">
+                    <span>🌾 Avena Integral</span>
+                    <span class="badge badge-carb">Excelente</span>
+                </li>
+                <li class="nutrient-item carb-item">
+                    <span>🍌 Plátanos e Higo</span>
+                    <span class="badge badge-carb">Moderado</span>
+                </li>
+                <li class="nutrient-item carb-item" style="border-left-color: var(--neon-magenta);">
+                    <span>🧁 Azúcar refinada / Harinas</span>
+                    <span class="badge" style="background-color: rgba(255, 0, 85, 0.2); color: var(--neon-magenta);">Evitar</span>
+                </li>
+            </ul>
+        </div>
+
+        <!-- PROTEÍNAS -->
+        <div class="nutrient-card prot-card">
+            <div class="nutrient-header" style="color: var(--neon-magenta); text-shadow: 0 0 10px rgba(255, 0, 85, 0.3);">
+                🥩 PROTEÍNAS (Estructura)
+            </div>
+            <p style="font-size: 0.9rem; color: #8b92b6; margin-bottom: 15px; text-align: center;">
+                Los ladrillos de construcción. Reparación celular y muscular total.
+            </p>
+            <ul class="nutrient-list">
+                <li class="nutrient-item prot-item">
+                    <span>🥚 Huevos enteros (Ovoalbúmina)</span>
+                    <span class="badge badge-prot">Alto Valor</span>
+                </li>
+                <li class="nutrient-item prot-item">
+                    <span>🍗 Pechuga de Pollo / Pavo</span>
+                    <span class="badge badge-prot">Magra</span>
+                </li>
+                <li class="nutrient-item prot-item">
+                    <span>🐟 Pescado / Atún</span>
+                    <span class="badge badge-prot">Omega 3</span>
+                </li>
+                <li class="nutrient-item prot-item">
+                    <span>🌱 Lentejas / Garbanzos</span>
+                    <span class="badge badge-prot">Vegetal</span>
+                </li>
+            </ul>
+        </div>
+
+    </div>
+
+    <!-- ========================================== -->
+    <!-- CÓDIGO JAVASCRIPT PARA LOS VASOS DE AGUA -->
+    <!-- ========================================== -->
+    <script>
+        const waterData = {
+            infantil: { liters: 1.5, glasses: 6 },
+            escolar: { liters: 1.9, glasses: 8 },
+            adolescente: { liters: 2.3, glasses: 9 },
+            adulto: { liters: 2.5, glasses: 10 }
+        };
+
+        function calculateWater() {
+            const selectValue = document.getElementById('age-selector').value;
+            const data = waterData[selectValue];
+            
+            document.getElementById('water-liters').innerText = `Requerimiento: ${data.liters} Litros al día`;
+            document.getElementById('water-glasses-text').innerText = `Equivalente a: ${data.glasses} vasos de agua (250ml c/u)`;
+
+            const glassesBox = document.getElementById('glasses-box');
+            glassesBox.innerHTML = '';
+
+            for (let i = 1; i <= 10; i++) {
+                const glassSpan = document.createElement('span');
+                glassSpan.className = 'glass';
+                glassSpan.innerText = '🥤';
+                if (i <= data.glasses) {
+                    setTimeout(() => {
+                        glassSpan.classList.add('filled');
+                    }, i * 100);
+                }
+                glassesBox.appendChild(glassSpan);
+            }
+        }
+
+        // Ejecutar inicialmente al cargar la página
+        calculateWater();
+    </script>
+    <script>
+        // Sistema de Puntos (Estado de salud de cada módulo, de 0 a 100)
+        const state = {
+            pancreas: 100,
+            arteries: 100,
+            liver: 100
+        };
+
+        function updateModule(module, type) {
+            // Modificar los puntos según la acción
+            if (type === 'healthy') {
+                state[module] = Math.min(100, state[module] + 25);
+            } else {
+                state[module] = Math.max(0, state[module] - 25);
+            }
+
+            renderUI(module);
+            checkGlobalStatus();
+        }
+
+        function renderUI(module) {
+            const points = state[module];
+            const light = document.getElementById(`${module}-light`);
+            const statusText = document.getElementById(`${module}-status`);
+            const subText = document.getElementById(`${module}-sub`);
+
+            // 1. Configurar colores e indicadores según los puntos
+            if (points >= 75) {
+                light.style.backgroundColor = 'var(--neon-green)';
+                light.style.boxShadow = '0 0 10px var(--neon-green)';
+                statusText.style.color = 'var(--neon-green)';
+            } else if (points >= 50) {
+                light.style.backgroundColor = 'var(--neon-yellow)';
+                light.style.boxShadow = '0 0 10px var(--neon-yellow)';
+                statusText.style.color = 'var(--neon-yellow)';
+            } else {
+                light.style.backgroundColor = 'var(--neon-magenta)';
+                light.style.boxShadow = '0 0 10px var(--neon-magenta)';
+                statusText.style.color = 'var(--neon-magenta)';
+            }
+
+            // 2. Personalizar los textos específicos de cada módulo
+            if (module === 'pancreas') {
+                statusText.innerText = `EFICIENCIA: ${points}%`;
+                if (points >= 75) {
+                    subText.innerText = "Producción normal de insulina";
+                } else if (points >= 50) {
+                    subText.innerText = "¡Alerta! Sobrecarga de glucosa detectada";
+                } else {
+                    subText.innerText = "Agotamiento Celular / Resistencia a la Insulina";
+                }
+            } 
+            else if (module === 'arteries') {
+                if (points >= 75) {
+                    statusText.innerText = "VÍAS LIMPIAS";
+                    subText.innerText = "Flujo sanguíneo óptimo";
+                } else if (points >= 50) {
+                    statusText.innerText = "TRÁFICO LENTO";
+                    subText.innerText = "Acumulación leve de grasa (LDL) detectada";
+                } else {
+                    statusText.innerText = "OBSTRUCCIÓN CRÍTICA";
+                    subText.innerText = "Aterosclerosis: Tránsito colapsado";
+                }
+            } 
+            else if (module === 'liver') {
+                if (points >= 75) {
+                    statusText.innerText = "SANO";
+                    subText.innerText = "Hígado libre de grasa";
+                } else if (points >= 50) {
+                    statusText.innerText = "Saturado";
+                    subText.innerText = "Conversión excesiva de fructosa en grasa";
+                } else {
+                    statusText.innerText = "HÍGADO GRASO";
+                    subText.innerText = "Inflamación por almacenamiento de lípidos";
+                }
+            }
+        }
+
+        function checkGlobalStatus() {
+            // Si al menos dos módulos están en estado crítico (menos de 50 puntos), se enciende la alarma de la ciudad
+            const criticalModules = Object.values(state).filter(points => points < 50).length;
+            const globalAlert = document.getElementById('global-alert');
+
+            if (criticalModules >= 2) {
+                globalAlert.style.display = 'block';
+            } else {
+                globalAlert.style.display = 'none';
+            }
+        }
+        
+    </script>
+</body>
+</html>
+</body>
+</html>
